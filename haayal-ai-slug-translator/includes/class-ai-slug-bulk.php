@@ -98,7 +98,7 @@ class Haayal_AI_Slug_Bulk {
 				'save_all'         => __( 'Save All', 'haayal-ai-slug-translator' ),
 				'stop'             => __( 'Stop', 'haayal-ai-slug-translator' ),
 				'keep_original'    => __( 'Keep Original', 'haayal-ai-slug-translator' ),
-				'exclude'          => __( 'Exclude from translation', 'haayal-ai-slug-translator' ),
+				'exclude_item'     => __( 'Exclude from translation', 'haayal-ai-slug-translator' ),
 				'restore'          => __( 'Restore', 'haayal-ai-slug-translator' ),
 				'translating'      => __( 'Translating...', 'haayal-ai-slug-translator' ),
 				'saving'           => __( 'Saving...', 'haayal-ai-slug-translator' ),
@@ -591,7 +591,7 @@ class Haayal_AI_Slug_Bulk {
 
 			if ( $rows ) {
 				foreach ( $rows as $row ) {
-					$edit_url = admin_url( 'term.php?taxonomy=' . $source_name . '&tag_ID=' . $row->term_id );
+					$edit_url = add_query_arg( [ 'taxonomy' => $source_name, 'tag_ID' => (int) $row->term_id ], admin_url( 'term.php' ) );
 					$items[]  = [
 						'id'           => (int) $row->term_id,
 						'title'        => $row->name,
@@ -625,7 +625,7 @@ class Haayal_AI_Slug_Bulk {
 		}
 
 		// Allow long-running translation.
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,Squiz.PHP.DiscouragedFunctions.Discouraged -- Bulk AI requests can exceed the default limit.
 		@set_time_limit( 300 );
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each element is sanitized individually below.

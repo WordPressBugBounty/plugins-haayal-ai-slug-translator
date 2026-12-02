@@ -92,7 +92,7 @@ class Haayal_AI_Slug_Notices {
 	}
 
 	public static function show_welcome_notice() {
-		if ( get_option( 'haayal_slug_translator_dismissed_notice' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || get_option( 'haayal_slug_translator_dismissed_notice' ) ) {
 			return;
 		}
 
@@ -127,6 +127,7 @@ class Haayal_AI_Slug_Notices {
 
 	public static function show_review_notice() {
 		if (
+			! current_user_can( 'manage_options' ) ||
 			get_option( 'haayal_dismissed_review_notice' ) ||
 			get_option( '_ai_slug_generated_slugs_counter', 0 ) <= 9
 		) {

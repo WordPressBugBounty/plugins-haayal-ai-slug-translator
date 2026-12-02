@@ -304,18 +304,31 @@ class Haayal_AI_Slug_Helpers {
             $title
         );
 
-        $result = wp_ai_client_prompt( $prompt )
-            ->using_model_preference(
+        $builder = wp_ai_client_prompt( $prompt )->using_max_tokens( $max_tokens );
+
+        if ( self::connectors_resolves_to_openai() ) {
+            // gpt-6-luna is a reasoning model. Without an explicit effort of "none" it spends
+            // the whole (small) output budget on hidden reasoning and OpenAI returns
+            // "incomplete / max_output_tokens". The option is OpenAI-specific, so it is only
+            // sent when the request is known to go to OpenAI.
+            $config = new \WordPress\AiClient\Providers\Models\DTO\ModelConfig();
+            $config->setCustomOption( 'reasoning', [ 'effort' => 'none' ] );
+            $builder = $builder
+                ->using_provider( 'openai' )
+                ->using_model_preference( 'gpt-6-luna' )
+                ->using_model_config( $config );
+        } else {
+            $builder = $builder->using_model_preference(
                 'gemini-2.5-flash-lite',
-                'gpt-6-luna',
                 'claude-haiku-4-5',
                 'gemini-2.5-flash',
                 'qwen-plus',
                 'deepseek-v3',
                 'mistral-small'
-            )
-            ->using_max_tokens( $max_tokens )
-            ->generate_text();
+            );
+        }
+
+        $result = $builder->generate_text();
 
         if ( is_wp_error( $result ) ) {
             $error_message = $result->get_error_message();
@@ -323,7 +336,7 @@ class Haayal_AI_Slug_Helpers {
             // The AI Client SDK throws this generic RuntimeException when the model's
             // entire token budget was spent on internal reasoning/thinking, leaving no
             // visible text — not a connection or quota problem. Give a clearer hint.
-            if ( 'prompt_builder_error' === $result->get_error_code() && false !== strpos( $error_message, 'No text content found in first candidate' ) ) {
+            if ( 'prompt_builder_error' === $result->get_error_code() && ( false !== strpos( $error_message, 'No text content found in first candidate' ) || false !== strpos( $error_message, 'token limit' ) ) ) {
                 $error_message = __( 'The AI model used its entire token budget on internal reasoning and returned no visible text. Try increasing "Max Tokens" in Settings, or choose a different AI provider in WordPress Connectors.', 'haayal-ai-slug-translator' );
             }
 
@@ -356,6 +369,30 @@ class Haayal_AI_Slug_Helpers {
             return null;
         }
         return $slug;
+    }
+
+    /**
+     * Whether a Connectors request from this plugin would be served by OpenAI.
+     *
+     * Mirrors the model preference order: Gemini comes first, so OpenAI is used only
+     * when the OpenAI connector is configured and the Google one is not.
+     *
+     * @return bool
+     */
+    private static function connectors_resolves_to_openai() {
+        if ( ! class_exists( 'WordPress\AiClient\AiClient' ) || ! class_exists( 'WordPress\AiClient\Providers\Models\DTO\ModelConfig' ) ) {
+            return false;
+        }
+
+        try {
+            $registry = \WordPress\AiClient\AiClient::defaultRegistry();
+            $is_ready = static function ( $id ) use ( $registry ) {
+                return $registry->hasProvider( $id ) && $registry->isProviderConfigured( $id );
+            };
+            return $is_ready( 'openai' ) && ! $is_ready( 'google' );
+        } catch ( \Throwable $e ) {
+            return false;
+        }
     }
 
     /**

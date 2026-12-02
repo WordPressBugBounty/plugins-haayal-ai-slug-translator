@@ -249,13 +249,14 @@ class Haayal_AI_Slug_Redirects {
 		$table = self::table_name();
 		$path  = untrailingslashit( $path );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is a safe constant from self::table_name().
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is a safe constant from self::table_name().
 		return $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT new_url FROM {$table} WHERE old_url = %s LIMIT 1",
 				$path
 			)
 		);
+		// phpcs:enable
 	}
 
 	/**
@@ -348,6 +349,7 @@ class Haayal_AI_Slug_Redirects {
 		$per_page    = 50;
 		$offset      = ( $page - 1 ) * $per_page;
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is a safe constant derived from $wpdb->prefix.
 		if ( 'post' === $filter_type || 'term' === $filter_type ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is a safe constant derived from $wpdb->prefix.
 			$total = (int) $wpdb->get_var(
@@ -388,6 +390,8 @@ class Haayal_AI_Slug_Redirects {
 				);
 			}
 		}
+
+		// phpcs:enable
 
 		$items = [];
 		if ( $rows ) {

@@ -23,7 +23,8 @@ class Haayal_AI_Slug_Admin_Page {
      * Runs on admin_init — before any output — to avoid "headers already sent" errors.
      */
     public function maybe_redirect_bulk_tools() {
-        if ( isset( $_GET['page'] ) && 'haayal-bulk-translate' === $_GET['page'] ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only menu routing to a fixed internal URL.
+        if ( isset( $_GET['page'] ) && 'haayal-bulk-translate' === sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
             wp_safe_redirect( admin_url( 'options-general.php?page=ai-slug-translator&tab=bulk' ) );
             exit;
         }
@@ -177,14 +178,17 @@ class Haayal_AI_Slug_Admin_Page {
 
         $active_tab = 'tab-btn-settings';
         // Stay on error log tab after clearing the log.
+        // phpcs:disable WordPress.Security.NonceVerification -- Read-only UI state; the clear-log action itself is nonce-verified in Haayal_AI_Slug_Settings::handle_clear_log().
         if ( isset( $_POST['clear_log'] ) ) {
             $active_tab = 'tab-btn-error-log';
         }
 
-        // Allow deep-linking to a specific tab via ?tab= parameter.
-        $allowed_tabs = [ 'settings', 'bulk', 'redirects', 'error-log', 'user-guide' ];
-        if ( isset( $_GET['tab'] ) && in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ) ), $allowed_tabs, true ) ) {
-            $active_tab = 'tab-btn-' . sanitize_text_field( wp_unslash( $_GET['tab'] ) );
+        // Allow deep-linking to a specific tab via ?tab= parameter (whitelisted).
+        $allowed_tabs  = [ 'settings', 'bulk', 'redirects', 'error-log', 'user-guide' ];
+        $requested_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+        // phpcs:enable
+        if ( in_array( $requested_tab, $allowed_tabs, true ) ) {
+            $active_tab = 'tab-btn-' . $requested_tab;
         }
 
         $tabs = [

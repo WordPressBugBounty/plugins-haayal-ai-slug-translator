@@ -16,7 +16,8 @@ class Haayal_AI_Slug_Settings {
      */
     public function handle_form_submission() {
         // Only process on our settings page.
-        if ( ! isset( $_POST['submit'] ) || ! isset( $_GET['page'] ) || 'ai-slug-translator' !== $_GET['page'] ) {
+        // phpcs:ignore WordPress.Security.NonceVerification -- Routing check only; nonce verified below.
+        if ( ! isset( $_POST['submit'] ) || ! isset( $_GET['page'] ) || 'ai-slug-translator' !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
             return;
         }
 
@@ -166,6 +167,12 @@ class Haayal_AI_Slug_Settings {
             delete_option( 'haayal_ai_api_key_status' );
         }
 
+        // "Save & Go to Connectors": redirect to a fixed internal destination.
+        if ( ! empty( $_POST['haayal_go_to_connectors'] ) ) {
+            wp_safe_redirect( admin_url( 'options-connectors.php' ) );
+            exit;
+        }
+
         return;
     }
 
@@ -173,7 +180,8 @@ class Haayal_AI_Slug_Settings {
      * Handles the clear log form submission on admin_init.
      */
     public function handle_clear_log() {
-        if ( ! isset( $_POST['clear_log'] ) || ! isset( $_GET['page'] ) || 'ai-slug-translator' !== $_GET['page'] ) {
+        // phpcs:ignore WordPress.Security.NonceVerification -- Routing check only; nonce verified below.
+        if ( ! isset( $_POST['clear_log'] ) || ! isset( $_GET['page'] ) || 'ai-slug-translator' !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
             return;
         }
 

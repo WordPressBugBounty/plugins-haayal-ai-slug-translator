@@ -190,7 +190,7 @@ jQuery(document).ready(function($) {
 
             var $excludeBtn = $('<button>').attr('type', 'button')
                 .addClass('button-link haayal-bulk-keep-btn')
-                .text(i18n.exclude);
+                .text(i18n.exclude_item);
             $row.append($('<td>').addClass('column-actions').append($excludeBtn));
 
             $tbody.append($row);
@@ -687,7 +687,7 @@ jQuery(document).ready(function($) {
         $('#haayal-bulk-quota-count').text(quota);
         if (quota <= 0) {
             $warning.removeClass('haayal-bulk-warning').addClass('haayal-bulk-message error')
-                .html(i18n.quota_zero);
+                .text(i18n.quota_zero);
         } else {
             $warning.removeClass('haayal-bulk-message error').addClass('haayal-bulk-warning');
         }
@@ -734,6 +734,13 @@ jQuery(document).ready(function($) {
 
     var dotsInterval = null;
 
+    // Sets the "Show/Hide excluded items" toggle label with a count badge (no HTML parsing).
+    function setExcludedToggle($toggle, label, count) {
+        $toggle.text(label + ' ').append(
+            $('<span>').addClass('haayal-excluded-badge').text(parseInt(count, 10) || 0)
+        );
+    }
+
     function showMessage(text, type, loading) {
         var $msg = $('#haayal-bulk-message');
         stopDots();
@@ -742,7 +749,7 @@ jQuery(document).ready(function($) {
             // Strip trailing dots/ellipsis from the base text.
             var base = text.replace(/\.+$/, '');
             $msg.attr('class', 'haayal-bulk-message ' + type + ' haayal-loading')
-                .html(base + '<span class="haayal-dots"></span>')
+                .text(base).append($('<span>').addClass('haayal-dots'))
                 .show();
 
             var dots = 0;
@@ -800,7 +807,7 @@ jQuery(document).ready(function($) {
 
                 // Update badge count, preserve open/closed state.
                 var label = isOpen ? i18n.hide_excluded : i18n.show_excluded;
-                $toggle.html(label + ' <span class="haayal-excluded-badge">' + count + '</span>');
+                setExcludedToggle($toggle, label, count);
 
                 // Bump the badge after the number is visible.
                 if (bump) {
@@ -842,7 +849,7 @@ jQuery(document).ready(function($) {
             $list.hide();
             $(this).attr('aria-expanded', 'false');
             var count = $('#haayal-bulk-excluded-table tbody tr').length;
-            $(this).html(i18n.show_excluded + ' <span class="haayal-excluded-badge">' + count + '</span>');
+            setExcludedToggle($(this), i18n.show_excluded, count);
             return;
         }
 
@@ -876,9 +883,8 @@ jQuery(document).ready(function($) {
             $list.show();
             var count = response.data.items.length;
             updateExcludedCount(count);
-            $('#haayal-bulk-show-excluded')
-                .attr('aria-expanded', 'true')
-                .html(i18n.hide_excluded + ' <span class="haayal-excluded-badge">' + count + '</span>');
+            $('#haayal-bulk-show-excluded').attr('aria-expanded', 'true');
+            setExcludedToggle($('#haayal-bulk-show-excluded'), i18n.hide_excluded, count);
         });
     });
 
@@ -985,7 +991,7 @@ jQuery(document).ready(function($) {
                 } else {
                     var $toggle = $('#haayal-bulk-show-excluded');
                     var label = $toggle.attr('aria-expanded') === 'true' ? i18n.hide_excluded : i18n.show_excluded;
-                    $toggle.html(label + ' <span class="haayal-excluded-badge">' + remaining + '</span>');
+                    setExcludedToggle($toggle, label, remaining);
                 }
 
                 var $newRow = $('<tr>').attr('data-id', id).addClass('haayal-restored-row');
@@ -996,7 +1002,7 @@ jQuery(document).ready(function($) {
                 $newRow.append($('<td>').addClass('column-new-slug').append($('<div>').addClass('haayal-bulk-slug-placeholder')));
                 var $excludeBtn = $('<button>').attr('type', 'button')
                     .addClass('button-link haayal-bulk-keep-btn')
-                    .text(i18n.exclude);
+                    .text(i18n.exclude_item);
                 $newRow.append($('<td>').addClass('column-actions').append($excludeBtn));
                 $('#haayal-bulk-table tbody').append($newRow);
                 $('#haayal-bulk-table').show();

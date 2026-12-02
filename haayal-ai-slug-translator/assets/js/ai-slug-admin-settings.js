@@ -45,34 +45,20 @@ jQuery(document).ready(function($) {
         }
     });
 
-    // "Save & Go to Connectors" — select connectors radio, save the form,
-    // then redirect on next page load via URL parameter.
+    // "Save & Go to Connectors" — select connectors radio and save the form.
+    // The server redirects to the Connectors page after saving (fixed destination,
+    // never taken from user input).
     $('.save-and-redirect').on('click', function(e) {
         e.preventDefault();
-        var redirectUrl = $(this).attr('href');
         var $form = $('.slug-translator-settings-form');
 
         // Ensure connectors method is selected before saving.
         $form.find('input[name="connection_method"][value="connectors"]').prop('checked', true);
 
-        // Set the form action to include a redirect_to param so we can detect it on reload.
-        var action = $form.attr('action') || window.location.pathname + window.location.search;
-        if (action.indexOf('?') === -1) {
-            action += '?redirect_to=' + encodeURIComponent(redirectUrl);
-        } else {
-            action += '&redirect_to=' + encodeURIComponent(redirectUrl);
-        }
-        $form.attr('action', action);
+        $form.find('input[name="haayal_go_to_connectors"]').remove();
+        $('<input>').attr({ type: 'hidden', name: 'haayal_go_to_connectors', value: '1' }).appendTo($form);
         $form.find('button[name="submit"]').trigger('click');
     });
-
-    // After a "Save & Go to Connectors" round-trip, redirect to Connectors page.
-    var urlParams = new URLSearchParams(window.location.search);
-    var redirectTo = urlParams.get('redirect_to');
-    if (redirectTo) {
-        window.location.href = redirectTo;
-        return;
-    }
 
     // Radio change handler.
     $('input[name="connection_method"]').on('change', updateCardSelection);
@@ -121,7 +107,7 @@ jQuery(document).ready(function($) {
 
     // Activate tab from URL parameter on page load.
     var tabParam = new URLSearchParams(window.location.search).get('tab');
-    if (tabParam) {
+    if (tabParam && /^[a-z-]+$/.test(tabParam)) {
         var $targetTab = $tabs.filter('[aria-controls="tab-' + tabParam + '"]');
         if ($targetTab.length) {
             activateTab($targetTab, false);

@@ -87,7 +87,7 @@ class Haayal_AI_Slug_Log {
         if ( 'term' === $type ) {
             $taxonomy = $entry['taxonomy'] ?? '';
             if ( $taxonomy ) {
-                return admin_url( 'term.php?taxonomy=' . $taxonomy . '&tag_ID=' . $id );
+                return add_query_arg( [ 'taxonomy' => sanitize_key( $taxonomy ), 'tag_ID' => $id ], admin_url( 'term.php' ) );
             }
             return null;
         }

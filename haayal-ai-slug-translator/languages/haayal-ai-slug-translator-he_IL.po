@@ -911,6 +911,10 @@ msgstr "מפתח API של OpenAI תקין ועובד."
 msgid "OpenAI API key is valid, but you have no remaining credit."
 msgstr "מפתח API של OpenAI תקין, אך אין לך יתרה."
 
+#: includes/class-ai-slug-settings.php:155
+msgid "Could not verify the OpenAI API key right now (temporary error or limited model access). The key was saved — try translating a title to confirm it works."
+msgstr "לא ניתן היה לאמת כרגע את מפתח ה-API של OpenAI (שגיאה זמנית או גישה מוגבלת למודל). המפתח נשמר - נסו לתרגם כותרת כדי לוודא שהוא עובד."
+
 #: includes/class-ai-slug-settings.php:154
 msgid "The provided OpenAI API key is invalid or unauthorized. Please double-check your key."
 msgstr "מפתח ה-API של OpenAI שסופק אינו תקין או אינו מורשה. יש לבדוק שוב את המפתח שלך."
@@ -1064,11 +1068,11 @@ msgid "Keep your URLs clean, readable, and shareable instead of turning into ugl
 msgstr "שמרו על כתובות ה-URL שלכם נקיות, קריאות וניתנות לשיתוף, במקום שיהפכו לכתובות מקודדות מכוערות ובלתי קריאות."
 
 #: includes/class-ai-slug-notices.php:68
-msgid "Ailo can automatically translate slugs into English for all content types and taxonomy terms when they're published, and also lets you update existing slugs in bulk using the Bulk Translation tool."
+msgid "Ailo can automatically translate slugs into English for all content types and taxonomy terms when they’re published, and also lets you update existing slugs in bulk using the Bulk Translation tool."
 msgstr "Ailo יכול לתרגם אוטומטית כתובות לאנגלית עבור כל סוגי התוכן ומונחי הטקסונומיה כשהם מתפרסמים, וגם מאפשר לך לעדכן כתובות קיימות בבת אחת, באמצעות כלי \"תרגום בבת אחת\"."
 
 #: includes/class-ai-slug-notices.php:100
-msgid "Are you enjoying the slugs I'm generating for you? If so, I'd be incredibly grateful if you could give me a 5-star review. It only takes a moment and means the world!"
+msgid "Are you enjoying the slugs I’m generating for you? If so, I’d be incredibly grateful if you could give me a 5-star review. It only takes a moment and means the world!"
 msgstr "אתם נהנים מכתובות ה-URL שאני מייצר עבורכם? אם כן, אשמח מאוד אם תוכלו לתת לי חוות דעת 5 כוכבים. לוקח רגע ומשמעותי מאוד!"
 
 #: includes/class-ai-slug-settings.php:445
