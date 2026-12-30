@@ -86,6 +86,12 @@
 				btn.disabled  = false;
 				btn.innerHTML = origHTML;
 
+				// The free quota has just run out: the button can't do anything until it is renewed.
+				if ( data && data.code === 'quota_exhausted' ) {
+					btn.remove();
+					return;
+				}
+
 				if ( ! data || typeof data.slug !== 'string' || ! data.slug ) {
 					return;
 				}

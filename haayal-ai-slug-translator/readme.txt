@@ -3,7 +3,7 @@ Contributors: elchananlevavi
 Tags: SEO, slugs, translation, OpenAI, multilingual
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -153,6 +153,12 @@ If you created 301 redirects during bulk slug updates, those redirects may stop 
 6. Managing 301 redirects for updated URLs.
 
 == Changelog ==
+
+= 1.0.7=
+- Fix: When the free translation quota is used up, the plugin no longer contacts the translation service for every new post.
+- New: Admin notice when the free quota is used up, with a link to choose another connection method.
+- New: The block editor now shows a short message when a slug could not be translated.
+- Fix: The slug status label and the "Regenerate slug" button were missing from the block editor sidebar in WordPress 7.2.
 
 = 1.0.6=
 - Security: Fixed a Cross-Site Scripting (XSS) vulnerability in the settings page. Thanks Patchstack.

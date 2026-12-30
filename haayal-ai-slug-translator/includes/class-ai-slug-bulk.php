@@ -640,7 +640,6 @@ class Haayal_AI_Slug_Bulk {
 		$settings        = Haayal_AI_Slug_Settings::get_settings();
 		$api_key         = $settings['api_key'];
 		$max_tokens      = isset( $settings['max_tokens'] ) ? (int) $settings['max_tokens'] : 20;
-		$connection       = $settings['connection_method'] ?? 'proxy';
 		$quota_exhausted = false;
 		$results         = [];
 
@@ -681,7 +680,7 @@ class Haayal_AI_Slug_Bulk {
 
 			Haayal_AI_Slug_Log::set_context();
 
-			if ( ! $slug && 'proxy' === $connection && (int) get_option( 'haayal_ai_proxy_quota_remaining', 100 ) <= 0 ) {
+			if ( ! $slug && Haayal_AI_Slug_Helpers::was_last_quota_exhausted() ) {
 				$quota_exhausted = true;
 			}
 

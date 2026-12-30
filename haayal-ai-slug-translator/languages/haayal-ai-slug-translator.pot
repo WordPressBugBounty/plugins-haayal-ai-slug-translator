@@ -368,10 +368,6 @@ msgstr ""
 msgid "Failed to generate slug. Error contacting proxy server: %s"
 msgstr ""
 
-#: includes/class-ai-slug-helpers.php:181
-msgid "Failed to generate slug. Translation skipped — free quota has been used up for this domain."
-msgstr ""
-
 #: includes/class-ai-slug-helpers.php:194
 msgid "Failed to generate slug. Proxy response did not include a slug."
 msgstr ""
@@ -1180,4 +1176,19 @@ msgstr ""
 msgid "Post type not enabled."
 msgstr ""
 
+#: includes/class-ai-slug-helpers.php:118
+msgid "Slug translation is paused — the free quota has been used up for this domain."
+msgstr ""
 
+#: includes/class-ai-slug-notices.php:188
+#, php-format
+msgid "Slug translation is paused: this site has used all its free translations. <a href=\"%s\">Choose another connection method</a> to continue."
+msgstr ""
+
+#: includes/class-ai-slug-posts.php:320
+msgid "Slug translation is paused: this site has used all its free translations."
+msgstr ""
+
+#: includes/class-ai-slug-posts.php:321
+msgid "The slug could not be translated right now. You can keep working as usual."
+msgstr ""

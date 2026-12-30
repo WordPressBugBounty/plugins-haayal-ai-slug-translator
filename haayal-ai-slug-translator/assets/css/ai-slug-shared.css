@@ -138,6 +138,11 @@
 	padding: 0 16px 8px;
 }
 
+/* WP 7.2+: the Summary panel already has its own side padding. */
+.haayal-ai-slug-inline-wrap--dataform {
+	padding: 0;
+}
+
 .haayal-ai-slug-popover-ui {
 	padding: 8px 0 0;
 	display: flex;

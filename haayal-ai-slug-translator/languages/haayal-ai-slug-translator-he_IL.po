@@ -351,10 +351,6 @@ msgstr "יצירת כתובת נכשלה. תגובת ה-API לא כללה תרג
 msgid "Failed to generate slug. Error contacting proxy server: %s"
 msgstr "יצירת כתובת נכשלה. שגיאה ביצירת קשר עם שרת ה-Proxy:‏ %s"
 
-#: includes/class-ai-slug-helpers.php:181
-msgid "Failed to generate slug. Translation skipped — free quota has been used up for this domain."
-msgstr "יצירת כתובת נכשלה. התרגום הושהה - המכסה החינמית נוצלה עבור דומיין זה."
-
 #: includes/class-ai-slug-helpers.php:194
 msgid "Failed to generate slug. Proxy response did not include a slug."
 msgstr "יצירת כתובת נכשלה. תגובת שרת ה-Proxy לא כללה כתובת."
@@ -1158,3 +1154,20 @@ msgstr "האתר שלך משתמש במבנה קישורים <strong>פשוט</s
 #: includes/class-ai-slug-posts.php:455
 msgid "Post type not enabled."
 msgstr "סוג הפוסט אינו מופעל."
+
+#: includes/class-ai-slug-helpers.php:118
+msgid "Slug translation is paused — the free quota has been used up for this domain."
+msgstr "תרגום הכתובות מושהה - המכסה החינמית נוצלה עבור דומיין זה."
+
+#: includes/class-ai-slug-notices.php:188
+#, php-format
+msgid "Slug translation is paused: this site has used all its free translations. <a href=\"%s\">Choose another connection method</a> to continue."
+msgstr "תרגום הכתובות מושהה: האתר ניצל את כל התרגומים החינמיים שלו. כדי להמשיך, יש <a href=\"%s\">לבחור שיטת חיבור אחרת</a>."
+
+#: includes/class-ai-slug-posts.php:320
+msgid "Slug translation is paused: this site has used all its free translations."
+msgstr "תרגום הכתובות מושהה: האתר ניצל את כל התרגומים החינמיים שלו."
+
+#: includes/class-ai-slug-posts.php:321
+msgid "The slug could not be translated right now. You can keep working as usual."
+msgstr "לא ניתן לתרגם את הכתובת כרגע. אפשר להמשיך לעבוד כרגיל."

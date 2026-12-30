@@ -16,6 +16,7 @@ class Haayal_AI_Slug_Notices {
 		add_action( 'wp_ajax_haayal_dismiss_notice', [ __CLASS__, 'dismiss_welcome_notice' ] );
 		add_action( 'wp_ajax_haayal_dismiss_review_notice', [ __CLASS__, 'dismiss_review_notice' ] );
 		add_action( 'wp_ajax_haayal_dismiss_v1_upgrade_notice', [ __CLASS__, 'dismiss_v1_upgrade_notice' ] );
+		add_action( 'wp_ajax_haayal_dismiss_quota_notice', [ __CLASS__, 'dismiss_quota_notice' ] );
 
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_assets' ] );
 	}
@@ -155,7 +156,8 @@ class Haayal_AI_Slug_Notices {
 	}
 
 	/**
-	 * Shows a persistent admin notice when the selected connection method is not properly configured.
+	 * Shows an admin notice when the active connection method cannot translate: it is not
+	 * properly configured, or the free quota is used up (dismissible per user).
 	 */
 	public static function show_connection_notice() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -165,16 +167,29 @@ class Haayal_AI_Slug_Notices {
 		$settings = Haayal_AI_Slug_Settings::get_settings();
 		$method   = isset( $settings['connection_method'] ) ? $settings['connection_method'] : '';
 
-		// Only check explicit selections.
+		// No explicit selection (e.g. upgraded sites): an API key is used if there is one, else the free mode.
 		if ( '' === $method ) {
-			return;
+			if ( ! empty( $settings['api_key'] ) ) {
+				return;
+			}
+			$method = 'proxy';
 		}
 
 		$settings_url = admin_url( 'options-general.php?page=ai-slug-translator' );
 		$logo_url     = self::get_logo_url();
 		$message      = '';
+		$extra_class  = '';
 
-		if ( 'connectors' === $method ) {
+		if ( 'proxy' === $method ) {
+			if ( Haayal_AI_Slug_Helpers::is_free_quota_used_up() && ! get_user_option( Haayal_AI_Slug_Helpers::QUOTA_NOTICE_USER_OPTION ) ) {
+				$extra_class = ' is-dismissible haayal-quota-notice';
+				$message     = sprintf(
+					/* translators: %s: link to plugin settings */
+					__( 'Slug translation is paused: this site has used all its free translations. <a href="%s">Choose another connection method</a> to continue.', 'haayal-ai-slug-translator' ),
+					esc_url( $settings_url )
+				);
+			}
+		} elseif ( 'connectors' === $method ) {
 			if ( ! function_exists( 'wp_supports_ai' ) || ! wp_supports_ai() ) {
 				$message = __( 'WordPress Connectors are not available. Slug translation is currently inactive. Please ensure you are running WordPress 7.0 or later with AI features enabled, or switch to a different connection method.', 'haayal-ai-slug-translator' );
 			} else {
@@ -236,7 +251,7 @@ class Haayal_AI_Slug_Notices {
 		}
 
 		?>
-		<div class="notice notice-error haayal-notice haayal-connection-notice">
+		<div class="notice notice-error haayal-notice haayal-connection-notice<?php echo esc_attr( $extra_class ); ?>">
 			<img src="<?php echo esc_url( $logo_url ); ?>" alt="Ailo Logo" class="haayal-notice-logo">
 			<p>
 				<strong><?php esc_html_e( 'Ailo - AI Slug Translator', 'haayal-ai-slug-translator' ); ?></strong><br>
@@ -340,6 +355,18 @@ class Haayal_AI_Slug_Notices {
 		wp_send_json_success();
 	}
 
+	/**
+	 * Hides the "quota used up" notice for the current user, until the quota is used up again after a reset.
+	 */
+	public static function dismiss_quota_notice() {
+		check_ajax_referer( 'haayal_dismiss_quota_notice', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Unauthorized', 403 );
+		}
+		update_user_option( get_current_user_id(), Haayal_AI_Slug_Helpers::QUOTA_NOTICE_USER_OPTION, 1 );
+		wp_send_json_success();
+	}
+
 	public static function enqueue_assets( $hook ) {
 		wp_enqueue_style(
 			'ai-slug-admin-notices',
@@ -360,6 +387,7 @@ class Haayal_AI_Slug_Notices {
 			'dismiss_nonce'         => wp_create_nonce( 'haayal_dismiss_notice' ),
 			'dismiss_review_nonce'  => wp_create_nonce( 'haayal_dismiss_review_notice' ),
 			'dismiss_v1_upgrade_nonce' => wp_create_nonce( 'haayal_dismiss_v1_upgrade_notice' ),
+			'dismiss_quota_nonce'   => wp_create_nonce( 'haayal_dismiss_quota_notice' ),
 		] );
 	}
 

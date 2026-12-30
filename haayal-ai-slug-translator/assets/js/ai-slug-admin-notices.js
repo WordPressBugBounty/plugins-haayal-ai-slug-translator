@@ -24,3 +24,12 @@ jQuery(document).on('click', '.haayal-upgrade-notice .notice-dismiss', function 
         console.error('Failed to dismiss upgrade notice.');
     });
 });
+
+jQuery(document).on('click', '.haayal-quota-notice .notice-dismiss', function () {
+    jQuery.post(ajaxurl, {
+        action: 'haayal_dismiss_quota_notice',
+        nonce: haayalNotices.dismiss_quota_nonce
+    }).fail(function() {
+        console.error('Failed to dismiss quota notice.');
+    });
+});

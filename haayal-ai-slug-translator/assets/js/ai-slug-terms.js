@@ -28,14 +28,16 @@
 	if ( d.showAiBadge ) {
 		var aiBadge = document.createElement( 'span' );
 		aiBadge.className = 'haayal-pill haayal-pill--ai';
-		aiBadge.innerHTML = AI_ICON + d.aiBadgeLabel;
+		aiBadge.innerHTML = AI_ICON;
+		aiBadge.appendChild( document.createTextNode( d.aiBadgeLabel ) );
 		wrap.appendChild( aiBadge );
 	}
 
 	if ( d.showEditedBadge ) {
 		var editedBadge = document.createElement( 'span' );
 		editedBadge.className = 'haayal-pill haayal-pill--edited';
-		editedBadge.innerHTML = EDIT_ICON + d.editedBadgeLabel;
+		editedBadge.innerHTML = EDIT_ICON;
+		editedBadge.appendChild( document.createTextNode( d.editedBadgeLabel ) );
 		wrap.appendChild( editedBadge );
 	}
 
@@ -45,7 +47,8 @@
 		bulkLink.target           = '_blank';
 		bulkLink.rel              = 'noopener noreferrer';
 		bulkLink.className        = 'haayal-pill haayal-pill--bulk';
-		bulkLink.innerHTML        = d.bulkLabel + ' ' + EXTERNAL_ICON;
+		bulkLink.innerHTML        = EXTERNAL_ICON;
+		bulkLink.insertBefore( document.createTextNode( d.bulkLabel + ' ' ), bulkLink.firstChild );
 		wrap.appendChild( bulkLink );
 	}
 

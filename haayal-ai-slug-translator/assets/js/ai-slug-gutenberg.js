@@ -13,6 +13,9 @@
     var titleBlurAttached = false;
     var maxRetries = 20;
     var retryCount = 0;
+    var NOTICE_ID = 'haayal-ai-slug-translation';
+    var lastNoticeCode = null;
+    var outOfQuota = false; // Hides the regenerate button while the free quota is used up.
 
     // --- Helpers ---
 
@@ -45,9 +48,101 @@
         return document;
     }
 
+    // --- Slug field lookup ---
+
+    /**
+     * WP 7.2+ renders the Summary panel with DataForm, which puts no field ID in the markup.
+     * The slug field is matched by its registered label, passed from PHP.
+     */
+    function findBySlugLabel(selector) {
+        var label = (haayalGutenberg.slugFieldLabel || '').trim();
+        if (!label) {
+            return null;
+        }
+        return Array.prototype.find.call(document.querySelectorAll(selector), function (el) {
+            return el.textContent.trim() === label;
+        }) || null;
+    }
+
+    /**
+     * The slug row in the Summary panel, or null while it is not rendered.
+     */
+    function findSlugRow() {
+        // Up to WP 7.1.
+        var toggle = document.querySelector('.editor-post-url__panel-toggle');
+        if (toggle) {
+            return toggle.closest('.editor-post-panel__row') || toggle.parentNode;
+        }
+
+        // WP 7.2+.
+        var label = findBySlugLabel('.editor-post-summary .dataforms-layouts-panel__field-label');
+        return label ? label.closest('.dataforms-layouts-panel__field-dropdown-anchor') : null;
+    }
+
+    /**
+     * The content container of the open slug popover, or null while it is closed.
+     */
+    function findSlugPopover() {
+        // Up to WP 7.1.
+        var inner = document.querySelector('.editor-post-url__panel-dialog .editor-post-url');
+        if (inner) {
+            return inner;
+        }
+
+        // WP 7.2+.
+        var heading = findBySlugLabel('.dataforms-layouts-panel__field-dropdown .dataforms-layouts-panel__dropdown-header h2');
+        return heading ? heading.closest('.dataforms-layouts-panel__dropdown-header').parentNode : null;
+    }
+
+    // --- Failure notice ---
+
+    /**
+     * Show one warning when a translation fails. The fixed ID prevents duplicates. After an
+     * automatic (title blur) request, the same warning is not raised again, so it stays
+     * dismissed; an explicit click on "Regenerate slug" always gets an answer.
+     */
+    function showFailureNotice(code, isManual) {
+        // Nothing to translate: not a failure.
+        if (code === 'already_english' || code === 'untranslatable') {
+            return;
+        }
+
+        var isQuota = code === 'quota_exhausted';
+        var noticeCode = isQuota ? code : 'translation_failed';
+        if (!isManual && lastNoticeCode === noticeCode) {
+            return;
+        }
+        lastNoticeCode = noticeCode;
+
+        var options = { id: NOTICE_ID, isDismissible: true };
+        if (isQuota && haayalGutenberg.settingsUrl) {
+            options.actions = [{ label: haayalGutenberg.i18n.goToSettings, url: haayalGutenberg.settingsUrl }];
+        }
+        wp.data.dispatch('core/notices').createNotice(
+            'warning',
+            isQuota ? haayalGutenberg.i18n.quotaExhausted : haayalGutenberg.i18n.translationFailed,
+            options
+        );
+    }
+
+    function clearFailureNotice() {
+        if (lastNoticeCode) {
+            lastNoticeCode = null;
+            wp.data.dispatch('core/notices').removeNotice(NOTICE_ID);
+        }
+    }
+
+    function setOutOfQuota(value) {
+        if (outOfQuota !== value) {
+            outOfQuota = value;
+            updateInlineUI();
+            updatePopoverUI();
+        }
+    }
+
     // --- Core translation function ---
 
-    function doTranslate(title, postId, callback) {
+    function doTranslate(title, postId, callback, isManual) {
         wp.apiFetch({
             path: '/haayal-ai-slug/v1/translate',
             method: 'POST',
@@ -56,12 +151,16 @@
                 post_id: postId || 0
             }
         }).then(function (response) {
+            clearFailureNotice();
             if (response.slug) {
                 wp.data.dispatch('core/editor').editPost({ slug: response.slug });
             }
             if (callback) { callback(response.slug || null); }
-        }).catch(function () {
+            setOutOfQuota(false);
+        }).catch(function (error) {
+            showFailureNotice(error && error.code, isManual);
             if (callback) { callback(null); }
+            if (error && error.code === 'quota_exhausted') { setOutOfQuota(true); }
         });
     }
 
@@ -201,7 +300,7 @@
                         updatePopoverUI();
                     }
                 }
-            });
+            }, true);
         });
 
         wrap.appendChild(btn);
@@ -228,13 +327,7 @@
         var oldWrap = document.querySelector('.haayal-ai-slug-inline-wrap');
         if (oldWrap) { oldWrap.remove(); }
 
-        // Find the slug toggle row.
-        var toggle = document.querySelector('.editor-post-url__panel-toggle');
-        if (!toggle) {
-            return;
-        }
-
-        var row = toggle.closest('.editor-post-panel__row') || toggle.parentNode;
+        var row = findSlugRow();
         if (!row) {
             return;
         }
@@ -244,7 +337,7 @@
         var post = wp.data.select('core/editor').getCurrentPost();
         var title = wp.data.select('core/editor').getEditedPostAttribute('title') || '';
         var editedSlug = wp.data.select('core/editor').getEditedPostAttribute('slug') || post.slug || '';
-        var hasRegenerate = (slugIsAi || slugIsUserEdited) && post.status !== 'publish' && post.status !== 'private' && hasNonAscii(title);
+        var hasRegenerate = (slugIsAi || slugIsUserEdited) && post.status !== 'publish' && post.status !== 'private' && hasNonAscii(title) && !outOfQuota;
         var hasBulkLink = !!haayalGutenberg.bulkUrl && !slugIsAi && !slugIsUserEdited && haayalGutenberg.slugSource !== 'user-edited' && post.status !== 'auto-draft' && isDefaultNonLatinSlug(editedSlug);
 
         if (!hasAiBadge && !hasUserEditedBadge && !hasRegenerate && !hasBulkLink) {
@@ -254,6 +347,9 @@
         // Create a wrapper that sits below the row.
         var wrap = document.createElement('div');
         wrap.className = 'haayal-ai-slug-inline-wrap';
+        if (row.classList.contains('dataforms-layouts-panel__field-dropdown-anchor')) {
+            wrap.className += ' haayal-ai-slug-inline-wrap--dataform';
+        }
 
         if (hasAiBadge) {
             wrap.appendChild(createIndicatorElement());
@@ -299,7 +395,7 @@
         // Regenerate button — for AI or user-edited slugs, on unpublished posts with non-Latin title.
         var post = wp.data.select('core/editor').getCurrentPost();
         var title = wp.data.select('core/editor').getEditedPostAttribute('title') || '';
-        var showRegenerate = (slugIsAi || slugIsUserEdited) && post.status !== 'publish' && post.status !== 'private' && hasNonAscii(title);
+        var showRegenerate = (slugIsAi || slugIsUserEdited) && post.status !== 'publish' && post.status !== 'private' && hasNonAscii(title) && !outOfQuota;
 
         if (showRegenerate) {
             var btn = document.createElement('button');
@@ -340,7 +436,7 @@
                             updatePopoverUI();
                         }
                     }
-                });
+                }, true);
             });
 
             container.appendChild(btn);
@@ -351,16 +447,10 @@
 
     /**
      * Inject or refresh UI inside the open slug popover.
-     * The popover is rendered at body-level with class .editor-post-url__panel-dialog.
+     * The popover is rendered at body-level.
      */
     function updatePopoverUI() {
-        var popover = document.querySelector('.editor-post-url__panel-dialog');
-        if (!popover) {
-            return;
-        }
-
-        // Find the inner .editor-post-url container.
-        var inner = popover.querySelector('.editor-post-url');
+        var inner = findSlugPopover();
         if (!inner) {
             return;
         }
@@ -390,7 +480,7 @@
 
         var popoverObserver = new MutationObserver(function () {
             if (injecting) { return; }
-            var popover = document.querySelector('.editor-post-url__panel-dialog');
+            var popover = findSlugPopover();
             if (popover && !popover.querySelector('.haayal-ai-slug-popover-ui')) {
                 injecting = true;
                 updatePopoverUI();
@@ -413,11 +503,8 @@
         var sidebarObserver = new MutationObserver(function () {
             if (injecting) { return; }
 
-            var toggle = document.querySelector('.editor-post-url__panel-toggle');
-            if (!toggle) { return; }
-
             // Re-inject if our wrapper is missing.
-            if (!document.querySelector('.haayal-ai-slug-inline-wrap')) {
+            if (!document.querySelector('.haayal-ai-slug-inline-wrap') && findSlugRow()) {
                 injecting = true;
                 updateInlineUI();
                 injecting = false;
@@ -464,6 +551,7 @@
         }
 
         // Set initial state from PHP.
+        outOfQuota = !!haayalGutenberg.outOfQuota;
         slugIsAi = haayalGutenberg.slugSource === 'ai';
         slugIsUserEdited = haayalGutenberg.slugSource === 'user-edited';
 

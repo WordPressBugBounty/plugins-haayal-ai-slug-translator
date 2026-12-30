@@ -14,6 +14,126 @@ class Haayal_AI_Slug_Helpers {
     private static $last_untranslatable = false;
 
     /**
+     * Option holding the number of free translations left, as last reported by the service.
+     * A missing option means the service has not been used yet.
+     */
+    const QUOTA_OPTION = 'haayal_ai_proxy_quota_remaining';
+
+    /**
+     * Option holding the time of the last request sent while the free quota was used up.
+     */
+    const QUOTA_ATTEMPT_OPTION = 'haayal_ai_proxy_last_attempt';
+
+    /**
+     * Per-user, per-site flag set when a user dismisses the "quota used up" notice.
+     */
+    const QUOTA_NOTICE_USER_OPTION = 'haayal_dismissed_quota_notice';
+
+    /**
+     * True if the most recent translate_and_track() call failed because the
+     * free quota is used up.
+     *
+     * @var bool
+     */
+    private static $last_quota_exhausted = false;
+
+    /**
+     * Whether the last translation attempt failed because the free quota is used up.
+     *
+     * @return bool
+     */
+    public static function was_last_quota_exhausted() {
+        return self::$last_quota_exhausted;
+    }
+
+    /**
+     * Whether the free quota is known to be used up.
+     *
+     * @return bool
+     */
+    public static function is_free_quota_used_up() {
+        $remaining = get_option( self::QUOTA_OPTION, null );
+        return is_numeric( $remaining ) && (int) $remaining <= 0;
+    }
+
+    /**
+     * Whether translations currently go through the free service and its quota is used up.
+     * Mirrors the routing in get_translated_slug_auto().
+     *
+     * @param array $settings Plugin settings.
+     * @return bool
+     */
+    public static function is_out_of_free_quota( $settings ) {
+        $method    = $settings['connection_method'] ?? '';
+        $uses_free = 'proxy' === $method || ( 'connectors' !== $method && empty( $settings['api_key'] ) );
+        return $uses_free && self::is_free_quota_used_up();
+    }
+
+    /**
+     * Allows the next translation to contact the free service immediately, even if
+     * the quota is used up and the daily attempt was already made.
+     */
+    public static function allow_immediate_free_attempt() {
+        delete_option( self::QUOTA_ATTEMPT_OPTION );
+    }
+
+    /**
+     * Whether a request to the free service must be skipped.
+     *
+     * While the quota is used up, one real attempt is allowed every 24 hours, so that
+     * a quota reset on the server is noticed. The time is saved before the request is
+     * sent, so that parallel saves do not all send.
+     *
+     * @return bool
+     */
+    private static function is_free_service_paused() {
+        if ( ! self::is_free_quota_used_up() ) {
+            return false;
+        }
+
+        $elapsed = time() - (int) get_option( self::QUOTA_ATTEMPT_OPTION, 0 );
+
+        // A negative value means the server clock was moved back; don't stay paused because of it.
+        if ( $elapsed >= 0 && $elapsed < DAY_IN_SECONDS ) {
+            return true;
+        }
+
+        self::record_free_attempt();
+        return false;
+    }
+
+    /**
+     * Saves the current time as the last attempt (not autoloaded, so it is read fresh when needed).
+     */
+    private static function record_free_attempt() {
+        update_option( self::QUOTA_ATTEMPT_OPTION, time(), false );
+    }
+
+    /**
+     * Saves the remaining free quota. When it has just been used up, starts the pause:
+     * logs it once and lets the admin notice appear again for users who dismissed it before.
+     *
+     * @param int    $remaining Remaining free translations.
+     * @param string $title     The title being translated, for the log entry.
+     */
+    private static function update_free_quota( $remaining, $title ) {
+        $was_used_up = self::is_free_quota_used_up();
+        update_option( self::QUOTA_OPTION, max( 0, (int) $remaining ) );
+
+        if ( $was_used_up || ! self::is_free_quota_used_up() ) {
+            return;
+        }
+
+        global $wpdb;
+        self::record_free_attempt();
+        delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . self::QUOTA_NOTICE_USER_OPTION, '', true );
+        Haayal_AI_Slug_Log::add_entry(
+            __( 'Slug translation is paused — the free quota has been used up for this domain.', 'haayal-ai-slug-translator' ),
+            $title
+        );
+    }
+
+    /**
      * Whether the last translation attempt was refused as untranslatable.
      *
      * @return bool
@@ -79,6 +199,8 @@ class Haayal_AI_Slug_Helpers {
     }
 
     public static function translate_and_track( $title, $api_key, $max_tokens = 20 ) {
+        self::$last_quota_exhausted = false;
+
         // Skip translation if the title contains only ASCII characters (Latin/English).
         if ( ! self::has_non_latin_chars( $title ) ) {
             return null;
@@ -220,6 +342,11 @@ class Haayal_AI_Slug_Helpers {
      * @return string|null      The translated and sanitized slug, or null if the request fails.
      */
     public static function get_translated_slug_via_proxy( $title, $site_url ) {
+        if ( self::is_free_service_paused() ) {
+            self::$last_quota_exhausted = true;
+            return null;
+        }
+
         $response = wp_remote_post( HAAYAL_AI_SLUG_PROXY_ENDPOINT, [
             'timeout' => HAAYAL_AI_SLUG_PROXY_TIMEOUT,
             'headers' => [
@@ -246,17 +373,15 @@ class Haayal_AI_Slug_Helpers {
         $code = wp_remote_retrieve_response_code( $response );
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+        // Only this exact error means the quota is used up. Any other 429 is temporary.
         if ( $code === 429 && isset( $body['error'] ) && $body['error'] === 'Limit exceeded' ) {
-            Haayal_AI_Slug_Log::add_entry(
-                __( 'Failed to generate slug. Translation skipped — free quota has been used up for this domain.', 'haayal-ai-slug-translator' ),
-                $title
-            );
-            update_option( 'haayal_ai_proxy_quota_remaining', 0 );
+            self::$last_quota_exhausted = true;
+            self::update_free_quota( 0, $title );
             return null;
         }
 
-        if ( isset( $body['remaining'] ) ) {
-            update_option( 'haayal_ai_proxy_quota_remaining', (int) $body['remaining'] );
+        if ( isset( $body['remaining'] ) && is_numeric( $body['remaining'] ) ) {
+            self::update_free_quota( $body['remaining'], $title );
         }
 
         if ( empty( $body['slug'] ) ) {

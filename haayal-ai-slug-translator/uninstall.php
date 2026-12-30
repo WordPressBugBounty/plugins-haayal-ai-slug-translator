@@ -14,6 +14,7 @@ delete_option( 'haayal_ai_slug_translator_settings' );
 delete_option( '_ai_slug_error_log' );
 delete_option( '_ai_slug_generated_slugs_counter' );
 delete_option( 'haayal_ai_proxy_quota_remaining' );
+delete_option( 'haayal_ai_proxy_last_attempt' );
 delete_option( 'haayal_slug_translator_dismissed_notice' );
 delete_option( 'haayal_dismissed_review_notice' );
 delete_option( 'haayal_ai_api_key_status' );
@@ -28,6 +29,9 @@ delete_option( 'haayal_show_v1_upgrade_notice' );
  * @global wpdb $wpdb The WordPress database object.
  */
 global $wpdb;
+
+// Per-user dismissal of the "free quota used up" notice.
+delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'haayal_dismissed_quota_notice', '', true );
 
 // Drop the redirects table.
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery

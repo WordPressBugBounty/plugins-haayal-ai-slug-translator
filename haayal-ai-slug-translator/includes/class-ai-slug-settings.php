@@ -56,6 +56,9 @@ class Haayal_AI_Slug_Settings {
 
         update_option( self::$option_name, $settings );
 
+        // Saving the settings lets the next translation check the free quota right away.
+        Haayal_AI_Slug_Helpers::allow_immediate_free_attempt();
+
         // General success message.
         add_settings_error(
             'haayal_slug_translator_settings',
